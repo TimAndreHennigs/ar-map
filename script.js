@@ -20,10 +20,14 @@ for (let i = 0; i < TARGET_COUNT; i++) {
   audioEls.push(document.getElementById('audio' + i));
 }
 
+// Tracks which targets have already had their GLB inserted, so we
+// only ever create the model once per target (not on every re-detect).
+const modelLoaded = new Set();
+
 // ============================================================
 // STATE
 // ============================================================
-const activeTargets = new Set(); // targetIndexes currently visible
+const activeTargets = new Set();
 let muted = false;
 let arStarted = false;
 
@@ -44,24 +48,42 @@ function showError(msg) {
 }
 
 // ============================================================
-// AUDIO UNLOCK (iOS)
-// Must run INSIDE a user gesture (the Start tap). Silently play then
-// pause every clip so later autoplay-on-detect is permitted.
+// LAZY MODEL LOADING
+// Called on the FIRST targetFound for a given index. Creates the
+// <a-gltf-model> only now, so nothing downloads until the target is
+// actually seen. Subsequent targetFound events for the same index
+// just reuse the already-inserted model.
+// ============================================================
+function ensureModelLoaded(index, targetEl) {
+  if (modelLoaded.has(index)) return;
+  modelLoaded.add(index);
+
+  const glbPath = targetEl.getAttribute('data-glb');
+  const modelEl = document.createElement('a-gltf-model');
+  modelEl.setAttribute('src', glbPath);
+  modelEl.setAttribute('position', '0 0 0');
+  modelEl.setAttribute('rotation', '0 0 0');
+  modelEl.setAttribute('scale', '0.05 0.05 0.05');
+  modelEl.setAttribute('animation-mixer', '');
+  targetEl.appendChild(modelEl);
+}
+
+// ============================================================
+// AUDIO UNLOCK (iOS) — still needed even with preload="none";
+// the unlock is about permission to autoplay later, not preloading.
 // ============================================================
 function unlockAudio() {
   audioEls.forEach(a => {
     const p = a.play();
     if (p && p.then) {
       p.then(() => { a.pause(); a.currentTime = 0; })
-       .catch(() => { /* some may reject; unlock still generally succeeds */ });
+       .catch(() => {});
     }
   });
 }
 
 // ============================================================
 // START FLOW
-// The Start tap does two gesture-gated things: unlock audio, then
-// start MindAR (which triggers the camera-permission prompt).
 // ============================================================
 startBtn.addEventListener('click', async () => {
   unlockAudio();
@@ -71,20 +93,17 @@ startBtn.addEventListener('click', async () => {
   if (!mindarSystem) { showError('AR failed to initialise. Reload the page.'); return; }
 
   try {
-    await mindarSystem.start();          // may prompt for camera permission
+    await mindarSystem.start();
     arStarted = true;
     show(muteBtn);
     showScanning();
   } catch (err) {
-    // Camera denial usually surfaces via the 'arError' event below,
-    // but catch here too in case start() rejects.
     showError('Could not start the camera. ' + (err && err.message ? err.message : ''));
   }
 });
 
 retryBtn.addEventListener('click', () => location.reload());
 
-// Enable Start only once the scene (and MindAR system) is ready.
 function enableStart() { startBtn.disabled = false; startBtn.textContent = 'Start AR'; }
 if (sceneEl.hasLoaded) enableStart();
 else sceneEl.addEventListener('loaded', enableStart);
@@ -98,14 +117,12 @@ sceneEl.addEventListener('arReady', () => {
   showScanning();
 });
 
-// Fired by MindAR when the camera can't start (e.g. permission denied).
 sceneEl.addEventListener('arError', () => {
-  showError(); // uses the default camera-permission message
+  showError();
 });
 
 // ============================================================
-// PER-TARGET FOUND / LOST  ->  audio play / pause
-// PAUSE (not stop) on lost so re-detecting resumes where it left off.
+// PER-TARGET FOUND / LOST
 // ============================================================
 for (let i = 0; i < TARGET_COUNT; i++) {
   const targetEl = document.getElementById('target-' + i);
@@ -114,18 +131,19 @@ for (let i = 0; i < TARGET_COUNT; i++) {
   targetEl.addEventListener('targetFound', () => {
     activeTargets.add(i);
     hideScanning();
-    audioEls[i].play().catch(() => {}); // resumes or starts narration
+    ensureModelLoaded(i, targetEl);       // load GLB now, first time only
+    audioEls[i].play().catch(() => {});   // browser fetches mp3 now too (preload="none")
   });
 
   targetEl.addEventListener('targetLost', () => {
     activeTargets.delete(i);
-    audioEls[i].pause();                 // keep currentTime for resume
+    audioEls[i].pause();
     showScanning();
   });
 }
 
 // ============================================================
-// MUTE TOGGLE (mutes all clips; playback keeps running silently)
+// MUTE TOGGLE
 // ============================================================
 muteBtn.addEventListener('click', () => {
   muted = !muted;
