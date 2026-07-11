@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>AR Test — Debug</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: #000; }
+    .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: #fff; }
+    #start-overlay, #error-overlay { background: rgba(0,0,0,0.85); }
+    #scanning-overlay { background: transparent; pointer-events: none; }
+    .panel { max-width: 340px; }
+    .panel h1 { font-size: 20px; margin: 0 0 12px; }
+    .panel p { font-size: 15px; line-height: 1.4; margin: 0 0 20px; }
+    button { font-size: 16px; padding: 12px 20px; border: 0; border-radius: 6px; background: #fff; color: #000; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .hidden { display: none !important; }
+
+    /* On-screen debug log, always visible, top of screen */
+    #debug-log {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 999;
+      background: rgba(0, 128, 0, 0.85);
+      color: #fff;
+      font-family: monospace;
+      font-size: 11px;
+      line-height: 1.4;
+      padding: 8px;
+      max-height: 45vh;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+  </style>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+</head>
+<body>
+
+  <div id="debug-log">Debug log starting…</div>
+
+  <div id="start-overlay" class="overlay">
+    <div class="panel">
+      <h1>AR Test</h1>
+      <p>Tap start, allow camera access.</p>
+      <button id="start-btn" disabled>Loading…</button>
+    </div>
+  </div>
+
+  <div id="error-overlay" class="overlay hidden">
+    <div class="panel">
+      <h1>Camera unavailable</h1>
+      <p id="error-msg">Error</p>
+      <button id="retry-btn">Reload</button>
+    </div>
+  </div>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; uiError: no; uiLoading: no; maxTrack: 5;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+    <a-entity id="target-0" mindar-image-target="targetIndex: 0"></a-entity>
+  </a-scene>
+
+  <script>
+    const logEl = document.getElementById('debug-log');
+    const lines = [];
+    function log(msg) {
+      lines.push(msg);
+      if (lines.length > 20) lines.shift();
+      logEl.textContent = lines.join('\n');
+    }
+
+    window.addEventListener('error', (e) => log('JS ERROR: ' + e.message));
+
+    log('script loaded');
+
+    const sceneEl = document.querySelector('a-scene');
+    const startOverlay = document.getElementById('start-overlay');
+    const errorOverlay = document.getElementById('error-overlay');
+    const errorMsg = document.getElementById('error-msg');
+    const startBtn = document.getElementById('start-btn');
+    const retryBtn = document.getElementById('retry-btn');
+
+    const show = el => el.classList.remove('hidden');
+    const hide = el => el.classList.add('hidden');
+
+    startBtn.addEventListener('click', async () => {
+      log('start button clicked');
+      hide(startOverlay);
+      const mindarSystem = sceneEl.systems['mindar-image-system'];
+      log('mindarSystem found: ' + !!mindarSystem);
+      if (!mindarSystem) { log('NO SYSTEM - aborting'); return; }
+      try {
+        log('calling mindarSystem.start()...');
+        await mindarSystem.start();
+        log('start() resolved OK');
+        checkVideo();
+      } catch (err) {
+        log('start() THREW: ' + (err && err.message ? err.message : err));
+      }
+    });
+
+    retryBtn.addEventListener('click', () => location.reload());
+
+    function enableStart() {
+      log('scene loaded event fired, enabling button');
+      startBtn.disabled = false;
+      startBtn.textContent = 'Start AR';
+    }
+    if (sceneEl.hasLoaded) enableStart();
+    else sceneEl.addEventListener('loaded', enableStart);
+
+    sceneEl.addEventListener('arReady', () => {
+      log('EVENT: arReady fired');
+      checkVideo();
+    });
+    sceneEl.addEventListener('arError', (e) => {
+      log('EVENT: arError fired! detail=' + JSON.stringify(e.detail || {}));
+    });
+
+    document.getElementById('target-0').addEventListener('targetFound', () => log('EVENT: targetFound 0'));
+    document.getElementById('target-0').addEventListener('targetLost', () => log('EVENT: targetLost 0'));
+
+    function checkVideo() {
+      setTimeout(() => {
+        const v = document.querySelector('video');
+        if (!v) { log('CHECK: no <video> element found in DOM'); return; }
+        log('CHECK: video found. size=' + v.videoWidth + 'x' + v.videoHeight
+            + ' paused=' + v.paused + ' readyState=' + v.readyState
+            + ' style.zIndex=' + getComputedStyle(v).zIndex
+            + ' style.display=' + getComputedStyle(v).display
+            + ' style.position=' + getComputedStyle(v).position);
+        const c = sceneEl.canvas;
+        if (c) {
+          log('CHECK: canvas size=' + c.width + 'x' + c.height
+              + ' zIndex=' + getComputedStyle(c).zIndex
+              + ' display=' + getComputedStyle(c).display);
+        } else {
+          log('CHECK: no canvas on sceneEl yet');
+        }
+      }, 1000);
+    }
+  </script>
+</body>
+</html>
