@@ -78,7 +78,8 @@
   <a-scene
     mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; uiError: no; uiLoading: no; maxTrack: 5;"
     color-space="sRGB"
-    renderer="colorManagement: true, physicallyCorrectLights"
+    renderer="colorManagement: true"
+    loading-screen="enabled: false"
     vr-mode-ui="enabled: false"
     device-orientation-permission-ui="enabled: false">
 
@@ -104,41 +105,41 @@
          Tweak per target here (the values you'll adjust most):
            position "x y z"   relative to target centre (metres-ish)
            rotation "x y z"   degrees
-           scale    "x y z"   0.05 is a starting guess per model
+           scale    "x y z"   0.4 fits the placeholder shapes; retune per real model
          ============================================================ -->
 
     <!-- targetIndex 0 -->
     <a-entity id="target-0" mindar-image-target="targetIndex: 0">
       <a-gltf-model src="#model0"
-                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    position="0 0 0" rotation="0 0 0" scale="0.4 0.4 0.4"
                     animation-mixer></a-gltf-model>
     </a-entity>
 
     <!-- targetIndex 1 -->
     <a-entity id="target-1" mindar-image-target="targetIndex: 1">
       <a-gltf-model src="#model1"
-                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    position="0 0 0" rotation="0 0 0" scale="0.4 0.4 0.4"
                     animation-mixer></a-gltf-model>
     </a-entity>
 
     <!-- targetIndex 2 -->
     <a-entity id="target-2" mindar-image-target="targetIndex: 2">
       <a-gltf-model src="#model2"
-                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    position="0 0 0" rotation="0 0 0" scale="0.4 0.4 0.4"
                     animation-mixer></a-gltf-model>
     </a-entity>
 
     <!-- targetIndex 3 -->
     <a-entity id="target-3" mindar-image-target="targetIndex: 3">
       <a-gltf-model src="#model3"
-                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    position="0 0 0" rotation="0 0 0" scale="0.4 0.4 0.4"
                     animation-mixer></a-gltf-model>
     </a-entity>
 
     <!-- targetIndex 4 -->
     <a-entity id="target-4" mindar-image-target="targetIndex: 4">
       <a-gltf-model src="#model4"
-                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    position="0 0 0" rotation="0 0 0" scale="0.4 0.4 0.4"
                     animation-mixer></a-gltf-model>
     </a-entity>
 
