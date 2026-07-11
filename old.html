@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Floor Map AR</title>
+  <meta name="description" content="Point your camera at the floor map targets to reveal 3D scenes." />
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.7.0/dist/aframe-extras.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <div id="desktop-fallback" class="screen hidden">
+    <div class="panel">
+      <h1>This experience is mobile-only</h1>
+      <p>Scan the QR code on the floor map with your phone's camera to open this page and start the AR tour.</p>
+    </div>
+  </div>
+
+  <div id="start-screen" class="screen hidden">
+    <div class="panel">
+      <h1>Floor Map AR Tour</h1>
+      <p>Point your camera at the images on the floor map to bring each location to life.</p>
+      <button id="start-btn">Start Camera</button>
+    </div>
+  </div>
+
+  <div id="loading-screen" class="screen hidden">
+    <div class="spinner"></div>
+    <p>Loading experience…</p>
+  </div>
+
+  <div id="scan-overlay" class="overlay hidden">
+    <div class="scan-frame"></div>
+    <p>Point your camera at a floor map image</p>
+  </div>
+
+  <div id="info-panel" class="info-panel hidden">
+    <h2 id="info-title"></h2>
+    <p id="info-desc"></p>
+  </div>
+
+  <div id="low-light-warning" class="toast hidden">Low light detected — tracking may be less accurate</div>
+
+  <!-- Scene is now STATIC: target and model are declared directly in HTML,        -->
+  <!-- not built dynamically by JS. app.js only handles UI flow + events now.      -->
+  <a-scene
+    id="ar-scene"
+    mindar-image="imageTargetSrc: ./assets/targets/target1.mind; autoStart: false; uiScanning: no; uiLoading: no;"
+    color-space="sRGB"
+    renderer="colorManagement: true; physicallyCorrectLights: true; alpha: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false"
+  >
+    <a-assets>
+      <a-asset-item id="location-1-model" src="./assets/models/object1.glb"></a-asset-item>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false" cursor="fuse: false"></a-camera>
+
+    <a-entity id="target-0" mindar-image-target="targetIndex: 0">
+      <a-cylinder radius="0.4" height="0.01" color="#1b2540" opacity="0.85" position="0 -0.26 0"></a-cylinder>
+      <a-entity light="type: point; intensity: 0.6; distance: 1.5" position="0 0.4 0.3"></a-entity>
+      <a-gltf-model
+        src="#location-1-model"
+        scale="0.05 0.05 0.05"
+        position="0 -0.25 0"
+        rotation="0 0 0"
+        animation-mixer="clip: *; loop: repeat"
+      ></a-gltf-model>
+    </a-entity>
+  </a-scene>
+
+  <script src="https://cdn.jsdelivr.net/npm/eruda"></script>
+  <script>eruda.init();</script>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
