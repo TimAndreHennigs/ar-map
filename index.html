@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>AR Experience</title>
+  <link rel="stylesheet" href="./style.css">
+
+  <!-- ============================================================
+       TECH STACK — exact pinned versions, one CDN per source.
+       ============================================================ -->
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/donmccurdy/aframe-extras@v7.0.0/dist/aframe-extras.min.js"></script>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       DOM OVERLAYS (positioned above the AR canvas, managed by
+       script.js). Kept as plain DOM so they work regardless of
+       A-Frame render state.
+       ============================================================ -->
+
+  <!-- 1) Gesture gate: this tap unlocks iOS audio AND starts the camera. -->
+  <div id="start-overlay" class="overlay">
+    <div class="panel">
+      <h1>AR Experience</h1>
+      <p>Tap start, allow camera access, then point your phone at a target image.</p>
+      <button id="start-btn" disabled>Loading…</button>
+    </div>
+  </div>
+
+  <!-- 2) Shown while the camera is scanning and no target is visible. -->
+  <div id="scanning-overlay" class="overlay hidden">
+    <div class="scan-hint">
+      <div class="scan-box"></div>
+      <p>Scanning… point the camera at a target image</p>
+    </div>
+  </div>
+
+  <!-- 3) Shown if camera permission is denied / AR fails to start. -->
+  <div id="error-overlay" class="overlay hidden">
+    <div class="panel">
+      <h1>Camera unavailable</h1>
+      <p id="error-msg">
+        This experience needs camera access. Make sure you allowed the camera
+        permission and that you're on HTTPS, then reload.
+      </p>
+      <button id="retry-btn">Reload</button>
+    </div>
+  </div>
+
+  <!-- Mute toggle (functional, corner). Hidden until AR starts. -->
+  <button id="mute-btn" class="hidden" aria-label="Toggle sound">🔊</button>
+
+  <!-- ============================================================
+       AUDIO — one plain <audio> per target. Plain elements (not the
+       A-Frame sound component) give direct play/pause control and a
+       clean iOS unlock. Element order MUST match targetIndex 0..4.
+       Add `loop` to any clip if you want it to repeat.
+       ============================================================ -->
+  <audio id="audio0" src="./assets/audio/target0.mp3" preload="auto" playsinline></audio>
+  <audio id="audio1" src="./assets/audio/target1.mp3" preload="auto" playsinline></audio>
+  <audio id="audio2" src="./assets/audio/target2.mp3" preload="auto" playsinline></audio>
+  <audio id="audio3" src="./assets/audio/target3.mp3" preload="auto" playsinline></audio>
+  <audio id="audio4" src="./assets/audio/target4.mp3" preload="auto" playsinline></audio>
+
+  <!-- ============================================================
+       AR SCENE
+       - autoStart: false  -> we start MindAR from the Start tap so we
+         have a user gesture for the iOS audio unlock.
+       - uiScanning/uiError: no -> we drive our own DOM overlays above.
+       - maxTrack: 5 -> allow all targets tracked at once. LOWER TO 1
+         for best phone performance if only one target is ever in view.
+       ============================================================ -->
+  <a-scene
+    mindar-image="imageTargetSrc: ./targets.mind; autoStart: false; uiScanning: no; uiError: no; uiLoading: no; maxTrack: 5;"
+    color-space="sRGB"
+    renderer="colorManagement: true, physicallyCorrectLights"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-assets>
+      <!-- Drop real GLBs at these paths later; no code changes needed. -->
+      <a-asset-item id="model0" src="./assets/models/target0.glb"></a-asset-item>
+      <a-asset-item id="model1" src="./assets/models/target1.glb"></a-asset-item>
+      <a-asset-item id="model2" src="./assets/models/target2.glb"></a-asset-item>
+      <a-asset-item id="model3" src="./assets/models/target3.glb"></a-asset-item>
+      <a-asset-item id="model4" src="./assets/models/target4.glb"></a-asset-item>
+    </a-assets>
+
+    <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+
+    <!-- Basic lighting so GLB materials aren't rendered dark/black.
+         Tweak intensities if models look flat or blown out. -->
+    <a-entity light="type: ambient; intensity: 1;"></a-entity>
+    <a-entity light="type: directional; intensity: 0.6;" position="1 1 1"></a-entity>
+
+    <!-- ============================================================
+         TARGET -> MODEL MAPPING + PER-TARGET TRANSFORM CONSTANTS
+         Each block: targetIndex N  ->  #modelN
+         Tweak per target here (the values you'll adjust most):
+           position "x y z"   relative to target centre (metres-ish)
+           rotation "x y z"   degrees
+           scale    "x y z"   0.05 is a starting guess per model
+         ============================================================ -->
+
+    <!-- targetIndex 0 -->
+    <a-entity id="target-0" mindar-image-target="targetIndex: 0">
+      <a-gltf-model src="#model0"
+                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    animation-mixer></a-gltf-model>
+    </a-entity>
+
+    <!-- targetIndex 1 -->
+    <a-entity id="target-1" mindar-image-target="targetIndex: 1">
+      <a-gltf-model src="#model1"
+                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    animation-mixer></a-gltf-model>
+    </a-entity>
+
+    <!-- targetIndex 2 -->
+    <a-entity id="target-2" mindar-image-target="targetIndex: 2">
+      <a-gltf-model src="#model2"
+                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    animation-mixer></a-gltf-model>
+    </a-entity>
+
+    <!-- targetIndex 3 -->
+    <a-entity id="target-3" mindar-image-target="targetIndex: 3">
+      <a-gltf-model src="#model3"
+                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    animation-mixer></a-gltf-model>
+    </a-entity>
+
+    <!-- targetIndex 4 -->
+    <a-entity id="target-4" mindar-image-target="targetIndex: 4">
+      <a-gltf-model src="#model4"
+                    position="0 0 0" rotation="0 0 0" scale="0.05 0.05 0.05"
+                    animation-mixer></a-gltf-model>
+    </a-entity>
+
+  </a-scene>
+
+  <script src="./script.js"></script>
+</body>
+</html>
