@@ -74,10 +74,14 @@ function ensureModelLoaded(index, targetEl) {
 // ============================================================
 function unlockAudio() {
   audioEls.forEach(a => {
+    const wasMuted = a.muted;
+    a.muted = true;              // silence during the unlock trick
     const p = a.play();
     if (p && p.then) {
-      p.then(() => { a.pause(); a.currentTime = 0; })
-       .catch(() => {});
+      p.then(() => { a.pause(); a.currentTime = 0; a.muted = wasMuted; })
+       .catch(() => { a.muted = wasMuted; });
+    } else {
+      a.muted = wasMuted;
     }
   });
 }
