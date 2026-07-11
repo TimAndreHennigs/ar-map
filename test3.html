@@ -130,16 +130,22 @@
       setTimeout(() => {
         const v = document.querySelector('video');
         if (!v) { log('CHECK: no <video> element found in DOM'); return; }
+        const vs = getComputedStyle(v);
         log('CHECK: video found. size=' + v.videoWidth + 'x' + v.videoHeight
-            + ' paused=' + v.paused + ' readyState=' + v.readyState
-            + ' style.zIndex=' + getComputedStyle(v).zIndex
-            + ' style.display=' + getComputedStyle(v).display
-            + ' style.position=' + getComputedStyle(v).position);
+            + ' paused=' + v.paused + ' readyState=' + v.readyState);
+        log('  video CSS: zIndex=' + vs.zIndex + ' display=' + vs.display + ' position=' + vs.position
+            + ' width=' + vs.width + ' height=' + vs.height
+            + ' top=' + vs.top + ' left=' + vs.left
+            + ' opacity=' + vs.opacity + ' visibility=' + vs.visibility
+            + ' transform=' + vs.transform);
+        log('  video rendered box: offsetW=' + v.offsetWidth + ' offsetH=' + v.offsetHeight);
         const c = sceneEl.canvas;
         if (c) {
+          const cs = getComputedStyle(c);
           log('CHECK: canvas size=' + c.width + 'x' + c.height
-              + ' zIndex=' + getComputedStyle(c).zIndex
-              + ' display=' + getComputedStyle(c).display);
+              + ' zIndex=' + cs.zIndex + ' display=' + cs.display
+              + ' position=' + cs.position + ' opacity=' + cs.opacity
+              + ' bg=' + cs.backgroundColor);
         } else {
           log('CHECK: no canvas on sceneEl yet');
         }
