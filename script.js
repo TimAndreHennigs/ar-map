@@ -63,7 +63,7 @@ function ensureModelLoaded(index, targetEl) {
   modelEl.setAttribute('src', glbPath);
   modelEl.setAttribute('position', '0 0 0');
   modelEl.setAttribute('rotation', '0 0 0');
-  modelEl.setAttribute('scale', '0.05 0.05 0.05');
+  modelEl.setAttribute('scale', '0.3 0.3 0.3');
   modelEl.setAttribute('animation-mixer', '');
   targetEl.appendChild(modelEl);
 }
