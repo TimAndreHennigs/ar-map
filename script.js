@@ -1,7 +1,9 @@
 // ============================================================
 // CONFIG
 // ============================================================
-const TARGET_COUNT = 5; // targetIndex 0..4
+const TARGET_COUNT = 5;    // targetIndex 0..4, matches the 5 targets compiled into targets.mind
+const AUDIO_ENABLED = false; // narration is off for now; flip to true once
+                              // camera + model tracking is confirmed working
 
 // ============================================================
 // ELEMENTS
@@ -73,15 +75,12 @@ function ensureModelLoaded(index, targetEl) {
 // the unlock is about permission to autoplay later, not preloading.
 // ============================================================
 function unlockAudio() {
+  if (!AUDIO_ENABLED) return;
   audioEls.forEach(a => {
-    const wasMuted = a.muted;
-    a.muted = true;              // silence during the unlock trick
     const p = a.play();
     if (p && p.then) {
-      p.then(() => { a.pause(); a.currentTime = 0; a.muted = wasMuted; })
-       .catch(() => { a.muted = wasMuted; });
-    } else {
-      a.muted = wasMuted;
+      p.then(() => { a.pause(); a.currentTime = 0; })
+       .catch(() => {});
     }
   });
 }
@@ -99,7 +98,7 @@ startBtn.addEventListener('click', async () => {
   try {
     await mindarSystem.start();
     arStarted = true;
-    show(muteBtn);
+    if (AUDIO_ENABLED) show(muteBtn);
     showScanning();
   } catch (err) {
     showError('Could not start the camera. ' + (err && err.message ? err.message : ''));
@@ -117,7 +116,7 @@ else sceneEl.addEventListener('loaded', enableStart);
 // ============================================================
 sceneEl.addEventListener('arReady', () => {
   arStarted = true;
-  show(muteBtn);
+  if (AUDIO_ENABLED) show(muteBtn);
   showScanning();
 });
 
@@ -136,12 +135,12 @@ for (let i = 0; i < TARGET_COUNT; i++) {
     activeTargets.add(i);
     hideScanning();
     ensureModelLoaded(i, targetEl);       // load GLB now, first time only
-    audioEls[i].play().catch(() => {});   // browser fetches mp3 now too (preload="none")
+    if (AUDIO_ENABLED) audioEls[i].play().catch(() => {}); // browser fetches mp3 now too (preload="none")
   });
 
   targetEl.addEventListener('targetLost', () => {
     activeTargets.delete(i);
-    audioEls[i].pause();
+    if (AUDIO_ENABLED) audioEls[i].pause();
     showScanning();
   });
 }
